@@ -30,6 +30,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="62dcadfe-f7f8-4de1-a81c-43678c903659" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/include/monitoring/events/monitor_event.hpp" beforeDir="false" afterPath="$PROJECT_DIR$/include/monitoring/events/monitor_event.hpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/include/monitoring/sources/monitors/auth_monitor.hpp" beforeDir="false" afterPath="$PROJECT_DIR$/include/monitoring/sources/monitors/auth_monitor.hpp" afterDir="false" />
@@ -161,7 +162,7 @@
       <workItem from="1782390652529" duration="265000" />
       <workItem from="1782390934386" duration="36000" />
       <workItem from="1782391027795" duration="2806000" />
-      <workItem from="1782397463293" duration="2141000" />
+      <workItem from="1782397463293" duration="3388000" />
     </task>
     <servers />
   </component>
