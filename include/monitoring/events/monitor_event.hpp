@@ -71,7 +71,6 @@ struct AuthEvent : MonitorEvent {
     // Поля path/name оставлены в том же стиле, что и в существующих источниках:
     // path - исполняемый файл, name - учетная запись/пользователь.
     std::string path;
-    std::string name;
 
     // Дополнительный контекст из auditd/audisp.
     std::string audit_type;

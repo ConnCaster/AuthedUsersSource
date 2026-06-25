@@ -476,7 +476,6 @@ std::optional<AuthEvent> AuthMonitor::TryBuildEventFromAuditLine(const std::stri
     event.timestamp = std::chrono::system_clock::now();
     event.type = *event_type;
     event.pid = ParsePid(Field(record, "pid"));
-    event.ppid = ParsePid(Field(record, "ppid"));
     event.result = (*event_type == EventType::AuthLoginError) ? 1 : 0;
 
     event.audit_type = record.type;
@@ -484,7 +483,6 @@ std::optional<AuthEvent> AuthMonitor::TryBuildEventFromAuditLine(const std::stri
     event.action = ActionName(*event_type);
     event.exe = FirstNonEmpty({Field(record, "exe"), Field(record, "comm")});
     event.path = event.exe;
-    event.name = FirstNonEmpty({Field(record, "acct"), Field(record, "user"), Field(record, "id"), Field(record, "auid"), Field(record, "uid")});
     event.command = DecodeAuditHex(FirstNonEmpty({Field(record, "cmd"), Field(record, "command")}));
     event.terminal = Field(record, "terminal");
     event.hostname = Field(record, "hostname");

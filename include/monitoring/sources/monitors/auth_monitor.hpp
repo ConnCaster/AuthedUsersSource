@@ -9,7 +9,7 @@
 
 namespace monitoring {
 
-inline constexpr auto kDefaultAudispSocketPath = "/tmp/edr.socket"; //"/var/run/audispd_events";
+inline constexpr auto kDefaultAudispSocketPath = "/tmp/edr.socket"; // "/tmp/edr.socket"; /var/run/audispd_events
 
 struct AuthSourceConfig {
     std::string socket_path = kDefaultAudispSocketPath;

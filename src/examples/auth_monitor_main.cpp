@@ -92,7 +92,8 @@ int main(int argc, char** argv) {
                   << " terminal=\"" << auth_event->terminal << '"'
                   << " host=\"" << auth_event->hostname << '"'
                   << " addr=\"" << auth_event->address << '"'
-                  << '\n';
+                  << std::endl;
+        std::cout << std::flush;
     }
 
     source.Stop();

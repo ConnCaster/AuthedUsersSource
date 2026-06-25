@@ -30,17 +30,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="62dcadfe-f7f8-4de1-a81c-43678c903659" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.name" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.name" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/CMakeLists.txt" beforeDir="false" afterPath="$PROJECT_DIR$/CMakeLists.txt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/include/monitoring/events/monitor_event.hpp" beforeDir="false" afterPath="$PROJECT_DIR$/include/monitoring/events/monitor_event.hpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/include/monitoring/sources/monitors/users_monitor.hpp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/include/monitoring/sources/users_event_source.hpp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/main.cpp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/examples/users_monitor_main.cpp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/sources/monitors/users_monitor.cpp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/sources/users_event_source.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/include/monitoring/sources/monitors/auth_monitor.hpp" beforeDir="false" afterPath="$PROJECT_DIR$/include/monitoring/sources/monitors/auth_monitor.hpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/examples/auth_monitor_main.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/examples/auth_monitor_main.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/sources/monitors/auth_monitor.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/src/sources/monitors/auth_monitor.cpp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -51,7 +45,7 @@
     <option name="formatViaClangd" value="false" />
   </component>
   <component name="EmbeddingIndexingInfo">
-    <option name="cachedIndexableFilesCount" value="18" />
+    <option name="cachedIndexableFilesCount" value="21" />
     <option name="fileBasedEmbeddingIndicesEnabled" value="true" />
   </component>
   <component name="ExecutionTargetManager" SELECTED_TARGET="CMakeBuildProfile:Debug" />
@@ -64,12 +58,12 @@
     &quot;assignee&quot;: &quot;ConnCaster&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings">{
-  &quot;selectedUrlAndAccountId&quot;: {
-    &quot;url&quot;: &quot;https://github.com/ConnCaster/AuthEventSource.git&quot;,
-    &quot;accountId&quot;: &quot;9248019b-5671-4885-9435-45c03600433f&quot;
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/ConnCaster/AuthedUsersSource.git",
+    "accountId": "9248019b-5671-4885-9435-45c03600433f"
   }
-}</component>
+}]]></component>
   <component name="MacroExpansionManager">
     <option name="directoryName" value="UzzWiM4D" />
   </component>
@@ -125,11 +119,6 @@
   }
 }]]></component>
   <component name="RunManager" selected="CMake Application.auth_monitor_example">
-    <configuration default="true" type="CMakeRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true">
-      <method v="2">
-        <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
-      </method>
-    </configuration>
     <configuration name="auth_monitor_example" type="CMakeRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="true" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="auth_event_source" TARGET_NAME="auth_monitor_example" CONFIG_NAME="Debug" RUN_TARGET_PROJECT_NAME="auth_event_source" RUN_TARGET_NAME="auth_monitor_example">
       <method v="2">
         <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
@@ -171,6 +160,7 @@
       <workItem from="1782390652529" duration="265000" />
       <workItem from="1782390934386" duration="36000" />
       <workItem from="1782391027795" duration="2806000" />
+      <workItem from="1782397463293" duration="1762000" />
     </task>
     <servers />
   </component>
