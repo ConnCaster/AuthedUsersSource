@@ -62,14 +62,27 @@ struct MonitorEvent {
     std::chrono::system_clock::time_point timestamp{};
     SourceType src_type = SourceType::Process;
     EventType type = EventType::Unknown;
-    int result = 0;
+    int result = 0;  // 0 - success/unknown, 1 - failed
 
     virtual ~MonitorEvent() = default;
 };
 
 struct AuthEvent : MonitorEvent {
+    // Поля path/name оставлены в том же стиле, что и в существующих источниках:
+    // path - исполняемый файл, name - учетная запись/пользователь.
     std::string path;
     std::string name;
+
+    // Дополнительный контекст из auditd/audisp.
+    std::string audit_type;
+    std::string audit_serial;
+    std::string action;
+    std::string exe;
+    std::string command;
+    std::string terminal;
+    std::string hostname;
+    std::string address;
+    std::string raw;
 
     AuthEvent() { src_type = SourceType::Auth; }
 };
@@ -78,11 +91,11 @@ inline std::string GetEventName(EventType type) {
     switch (type) {
         case EventType::Unknown:                  return "Unknown";
 
-            // События сети
+        // Network
         case EventType::NetworkConnectionOpened:  return "NetworkConnectionOpened";
         case EventType::NetworkConnectionClosed:  return "NetworkConnectionClosed";
 
-            // События файловой системы
+        // Fs
         case EventType::FsFileCreation:           return "FsFileCreation";
         case EventType::FsDirCreation:            return "FsDirCreation";
         case EventType::FsFileRead:               return "FsFileRead";
@@ -95,27 +108,26 @@ inline std::string GetEventName(EventType type) {
         case EventType::FsFileMove:               return "FsFileMove";
         case EventType::FsDirMove:                return "FsDirMove";
 
+        // Process
         case EventType::ProcessStarted:           return "ProcessStarted";
         case EventType::ProcessExited:            return "ProcessExited";
 
+        // Auth: внешние имена событий мониторинга.
+        case EventType::AuthLogin:                return "userLogin";
+        case EventType::AuthLogout:               return "userLogout";
+        case EventType::AuthLoginError:           return "userAuthError";
+        case EventType::AuthPrivEscalation:       return "privilegeEscalation";
 
-        // События аутентификации
-        case EventType::AuthLogin:                return "AuthLogin";
-        case EventType::AuthLogout:               return "AuthLogout";
-        case EventType::AuthLoginError:           return "AuthLoginError";
-        case EventType::AuthPrivEscalation:       return "AuthPrivEscalation";
-
-            // Cобытия пользователей/групп
-        case EventType::UsersAccountCreation:    return "UsersAccountCreation";
-        case EventType::UsersGroupCreation:      return "UsersGroupCreation";
-        case EventType::UsersAccountChange:      return "UsersAccountChange";
-        case EventType::UsersGroupChange:        return "UsersGroupChange";
-        case EventType::UsersAccountRemove:      return "UsersAccountRemove";
-        case EventType::UsersGroupRemove:        return "UsersGroupRemove";
-        case EventType::UsersPasswordChange:     return "UsersPasswordChange";
-        case EventType::UsersAccountBlock:       return "UsersAccountBlock";
-        case EventType::UsersAccountUnblock:     return "UsersAccountUnblock";
-
+        // Users
+        case EventType::UsersAccountCreation:     return "UsersAccountCreation";
+        case EventType::UsersGroupCreation:       return "UsersGroupCreation";
+        case EventType::UsersAccountChange:       return "UsersAccountChange";
+        case EventType::UsersGroupChange:         return "UsersGroupChange";
+        case EventType::UsersAccountRemove:       return "UsersAccountRemove";
+        case EventType::UsersGroupRemove:         return "UsersGroupRemove";
+        case EventType::UsersPasswordChange:      return "UsersPasswordChange";
+        case EventType::UsersAccountBlock:        return "UsersAccountBlock";
+        case EventType::UsersAccountUnblock:      return "UsersAccountUnblock";
     }
     return "?";
 }

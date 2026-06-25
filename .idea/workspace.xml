@@ -18,7 +18,9 @@
   </component>
   <component name="CMakeRunConfigurationManager">
     <generated>
-      <config projectName="fanotify_monitor_example" targetName="fs_monitor" />
+      <config projectName="auth_event_source" targetName="auth_monitoring" />
+      <config projectName="auth_event_source" targetName="auth_monitor_example" />
+      <config projectName="auth_event_source" targetName="auth_monitor_tests" />
     </generated>
   </component>
   <component name="CMakeSettings">
@@ -27,7 +29,19 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="62dcadfe-f7f8-4de1-a81c-43678c903659" name="Changes" comment="" />
+    <list default="true" id="62dcadfe-f7f8-4de1-a81c-43678c903659" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/.name" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.name" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/CMakeLists.txt" beforeDir="false" afterPath="$PROJECT_DIR$/CMakeLists.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/include/monitoring/events/monitor_event.hpp" beforeDir="false" afterPath="$PROJECT_DIR$/include/monitoring/events/monitor_event.hpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/include/monitoring/sources/monitors/users_monitor.hpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/include/monitoring/sources/users_event_source.hpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/main.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/examples/users_monitor_main.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/sources/monitors/users_monitor.cpp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/sources/users_event_source.cpp" beforeDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -81,6 +95,7 @@
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
     "CMake Application.UserStorage.executor": "Run",
+    "CMake Application.auth_monitor_example.executor": "Run",
     "CMake Application.fs_monitor.executor": "Run",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.MCP Project settings loaded": "true",
@@ -92,6 +107,7 @@
     "RunOnceActivity.readMode.enableVisualFormatting": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "RunOnceActivity.west.config.association.type.startup.service": "true",
+    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
     "cf.first.check.clang-format": "false",
     "cidr.known.project.marker": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
@@ -108,13 +124,23 @@
     "vue.rearranger.settings.migration": "true"
   }
 }]]></component>
-  <component name="RunManager" selected="CMake Application.fs_monitor">
+  <component name="RunManager" selected="CMake Application.auth_monitor_example">
     <configuration default="true" type="CMakeRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true">
       <method v="2">
         <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
       </method>
     </configuration>
-    <configuration name="fs_monitor" type="CMakeRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="fanotify_monitor_example" TARGET_NAME="fs_monitor" CONFIG_NAME="Debug" RUN_TARGET_PROJECT_NAME="fanotify_monitor_example" RUN_TARGET_NAME="fs_monitor">
+    <configuration name="auth_monitor_example" type="CMakeRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="true" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="auth_event_source" TARGET_NAME="auth_monitor_example" CONFIG_NAME="Debug" RUN_TARGET_PROJECT_NAME="auth_event_source" RUN_TARGET_NAME="auth_monitor_example">
+      <method v="2">
+        <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="auth_monitor_tests" type="CMakeRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="auth_event_source" TARGET_NAME="auth_monitor_tests" CONFIG_NAME="Debug" RUN_TARGET_PROJECT_NAME="auth_event_source" RUN_TARGET_NAME="auth_monitor_tests">
+      <method v="2">
+        <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="auth_monitoring" type="CMakeRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="auth_event_source" TARGET_NAME="auth_monitoring" CONFIG_NAME="Debug">
       <method v="2">
         <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
       </method>
@@ -126,7 +152,9 @@
       </method>
     </configuration>
     <list>
-      <item itemvalue="CMake Application.fs_monitor" />
+      <item itemvalue="CMake Application.auth_monitor_example" />
+      <item itemvalue="CMake Application.auth_monitor_tests" />
+      <item itemvalue="CMake Application.auth_monitoring" />
       <item itemvalue="CTest Application.All CTest" />
     </list>
   </component>
@@ -142,7 +170,7 @@
       <updated>1782390651228</updated>
       <workItem from="1782390652529" duration="265000" />
       <workItem from="1782390934386" duration="36000" />
-      <workItem from="1782391027795" duration="1907000" />
+      <workItem from="1782391027795" duration="2806000" />
     </task>
     <servers />
   </component>
