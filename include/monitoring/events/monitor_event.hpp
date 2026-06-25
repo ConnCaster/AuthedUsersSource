@@ -68,20 +68,13 @@ struct MonitorEvent {
 };
 
 struct AuthEvent : MonitorEvent {
-    // Поля path/name оставлены в том же стиле, что и в существующих источниках:
-    // path - исполняемый файл, name - учетная запись/пользователь.
-    std::string path;
-
-    // Дополнительный контекст из auditd/audisp.
-    std::string audit_type;
-    std::string audit_serial;
-    std::string action;
-    std::string exe;
-    std::string command;
-    std::string terminal;
-    std::string hostname;
-    std::string address;
-    std::string raw;
+    // Специфичные поля auth-события. Остальные обязательные поля
+    // pid/ppid/timestamp/src_type/type/result берутся из MonitorEvent.
+    std::string path;        // исполняемый файл: audit поле exe/comm
+    std::string user;        // учетная запись/пользователь: acct/user/id/auid/uid
+    std::string audit_type;  // исходный audit type: USER_AUTH, USER_LOGIN, ...
+    std::string terminal;    // terminal из audit-события
+    std::string hostname;    // hostname из audit-события
 
     AuthEvent() { src_type = SourceType::Auth; }
 };

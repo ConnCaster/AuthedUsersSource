@@ -21,6 +21,23 @@
 Наружу по-прежнему выходят только четыре объявленных auth-события мониторинга.
 Дополнительные audit-типы используются как более надежные источники фактов.
 
+
+## Поля `AuthEvent`
+
+Специфичная часть auth-события intentionally минимальная:
+
+```cpp
+struct AuthEvent : MonitorEvent {
+    std::string path;        // исполняемый файл: exe/comm
+    std::string user;        // учетная запись/пользователь: acct/user/id/auid/uid
+    std::string audit_type;  // исходный audit type: USER_AUTH, USER_LOGIN, ...
+    std::string terminal;    // terminal из audit-события
+    std::string hostname;    // hostname/host из audit-события
+};
+```
+
+Обязательные общие поля события остаются в `MonitorEvent`: `pid`, `ppid`, `timestamp`, `src_type`, `type`, `result`. Диагностические поля вроде `audit_serial`, `raw`, `command`, `address`, `action`, `exe` наружу больше не отдаются. Для исполняемого файла используется `path`.
+
 ## Сборка
 
 ```bash
@@ -34,6 +51,8 @@ ctest --test-dir build --output-on-failure
 ```bash
 ./build/auth_monitor_example --socket /var/run/audispd_events
 ```
+
+Примерный `main` печатает события сразу после получения: stdout/stderr включены в `unitbuf`, а каждая строка события дополнительно завершается `std::flush`. Это важно при запуске через IDE, `systemd`, pipe или `tee`, где stdout иначе может буферизоваться до остановки процесса.
 
 Путь к сокету можно передать через `AuthSourceConfig`:
 

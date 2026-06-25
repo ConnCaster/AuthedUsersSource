@@ -4,6 +4,7 @@
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <thread>
 
@@ -56,6 +57,11 @@ int main(int argc, char** argv) {
     std::signal(SIGINT, OnSignal);
     std::signal(SIGTERM, OnSignal);
 
+    // Пишем каждое событие сразу. Без этого stdout может буферизоваться
+    // до завершения процесса, особенно при запуске из IDE, systemd, pipe/tee.
+    std::cout << std::unitbuf;
+    std::cerr << std::unitbuf;
+
     auto queue = std::make_shared<monitoring::EventQueue>(4096);
     monitoring::AuthEventSource source(queue, config);
 
@@ -82,18 +88,14 @@ int main(int argc, char** argv) {
         std::cout << "AuthEvent"
                   << " time=\"" << FormatTimestamp(auth_event->timestamp) << '"'
                   << " type=" << monitoring::GetEventName(auth_event->type)
-                  << " audit_type=" << auth_event->audit_type
-                  << " serial=" << auth_event->audit_serial
                   << " result=" << auth_event->result
                   << " pid=" << auth_event->pid
-                  << " user=\"" << auth_event->name << '"'
-                  << " exe=\"" << auth_event->exe << '"'
-                  << " command=\"" << auth_event->command << '"'
+                  << " path=\"" << auth_event->path << '"'
+                  << " user=\"" << auth_event->user << '"'
+                  << " audit_type=" << auth_event->audit_type
                   << " terminal=\"" << auth_event->terminal << '"'
-                  << " host=\"" << auth_event->hostname << '"'
-                  << " addr=\"" << auth_event->address << '"'
-                  << std::endl;
-        std::cout << std::flush;
+                  << " hostname=\"" << auth_event->hostname << '"'
+                  << '\n' << std::flush;
     }
 
     source.Stop();
@@ -103,7 +105,7 @@ int main(int argc, char** argv) {
         if (event->src_type == monitoring::SourceType::Auth) {
             auto auth_event = std::static_pointer_cast<monitoring::AuthEvent>(event);
             std::cout << "AuthEvent type=" << monitoring::GetEventName(auth_event->type)
-                      << " user=\"" << auth_event->name << "\"\n";
+                      << " user=\"" << auth_event->user << "\"\n" << std::flush;
         }
     }
 

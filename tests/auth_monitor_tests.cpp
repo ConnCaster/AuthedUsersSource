@@ -38,9 +38,8 @@ bool TestUserAuthFailed() {
     EXPECT_TRUE(event.has_value());
     EXPECT_EQ(event->type, monitoring::EventType::AuthLoginError);
     EXPECT_EQ(event->audit_type, "USER_AUTH");
-    EXPECT_EQ(event->audit_serial, "101");
-    EXPECT_EQ(event->name, "alice");
-    EXPECT_EQ(event->address, "10.0.0.1");
+    EXPECT_EQ(event->user, "alice");
+    EXPECT_EQ(event->path, "/usr/sbin/sshd");
     EXPECT_EQ(event->result, 1);
     return true;
 }
@@ -54,7 +53,7 @@ bool TestUserLoginSuccess() {
     EXPECT_TRUE(event.has_value());
     EXPECT_EQ(event->type, monitoring::EventType::AuthLogin);
     EXPECT_EQ(monitoring::GetEventName(event->type), "userLogin");
-    EXPECT_EQ(event->name, "bob");
+    EXPECT_EQ(event->user, "bob");
     EXPECT_EQ(event->hostname, "host1");
     return true;
 }
@@ -68,7 +67,7 @@ bool TestUserLogout() {
     EXPECT_TRUE(event.has_value());
     EXPECT_EQ(event->type, monitoring::EventType::AuthLogout);
     EXPECT_EQ(monitoring::GetEventName(event->type), "userLogout");
-    EXPECT_EQ(event->name, "bob");
+    EXPECT_EQ(event->user, "bob");
     return true;
 }
 
@@ -81,8 +80,8 @@ bool TestPrivilegeFromUserAuthSudo() {
     EXPECT_TRUE(event.has_value());
     EXPECT_EQ(event->type, monitoring::EventType::AuthPrivEscalation);
     EXPECT_EQ(monitoring::GetEventName(event->type), "privilegeEscalation");
-    EXPECT_EQ(event->exe, "/usr/bin/sudo");
-    EXPECT_EQ(event->name, "root");
+    EXPECT_EQ(event->path, "/usr/bin/sudo");
+    EXPECT_EQ(event->user, "root");
     return true;
 }
 
@@ -94,7 +93,7 @@ bool TestPrivilegeFromCredAcqSu() {
     auto event = monitoring::AuthMonitor::TryBuildEventFromAuditLine(line);
     EXPECT_TRUE(event.has_value());
     EXPECT_EQ(event->type, monitoring::EventType::AuthPrivEscalation);
-    EXPECT_EQ(event->exe, "/usr/bin/su");
+    EXPECT_EQ(event->path, "/usr/bin/su");
     return true;
 }
 
@@ -106,7 +105,7 @@ bool TestSessionStartLogin() {
     auto event = monitoring::AuthMonitor::TryBuildEventFromAuditLine(line);
     EXPECT_TRUE(event.has_value());
     EXPECT_EQ(event->type, monitoring::EventType::AuthLogin);
-    EXPECT_EQ(event->name, "carol");
+    EXPECT_EQ(event->user, "carol");
     return true;
 }
 
@@ -118,7 +117,7 @@ bool TestUserCmdSudoCommand() {
     auto event = monitoring::AuthMonitor::TryBuildEventFromAuditLine(line);
     EXPECT_TRUE(event.has_value());
     EXPECT_EQ(event->type, monitoring::EventType::AuthPrivEscalation);
-    EXPECT_EQ(event->command, "id /root");
+    EXPECT_EQ(event->audit_type, "USER_CMD");
     return true;
 }
 
@@ -215,7 +214,33 @@ bool TestSocketRead() {
 
     EXPECT_EQ(events.size(), static_cast<std::size_t>(1));
     EXPECT_EQ(events[0].type, monitoring::EventType::AuthLogin);
-    EXPECT_EQ(events[0].name, "dave");
+    EXPECT_EQ(events[0].user, "dave");
+    return true;
+}
+
+
+bool TestSocketReadWithoutTrailingNewline() {
+    UnixSocketFixture fixture;
+    EXPECT_TRUE(fixture.Start());
+
+    const std::string payload =
+        "type=USER_LOGIN msg=audit(1710000000.010:110): pid=1000 uid=0 auid=1000 ses=7 "
+        "msg='op=login acct=\"erin\" exe=\"/usr/sbin/sshd\" terminal=ssh res=success'";
+
+    fixture.SendAsync(payload);
+
+    monitoring::AuthSourceConfig config;
+    config.socket_path = fixture.path();
+    monitoring::AuthMonitor monitor(config);
+    EXPECT_EQ(monitor.Init(), 0);
+
+    std::vector<monitoring::AuthEvent> events;
+    monitor.PollOnce(events, 1000);
+    fixture.Join();
+
+    EXPECT_EQ(events.size(), static_cast<std::size_t>(1));
+    EXPECT_EQ(events[0].type, monitoring::EventType::AuthLogin);
+    EXPECT_EQ(events[0].user, "erin");
     return true;
 }
 
@@ -232,6 +257,7 @@ int main() {
         {"USER_CMD sudo command -> AuthPrivEscalation", TestUserCmdSudoCommand},
         {"Ignore non matching audit event", TestIgnoreNonMatching},
         {"Read audit line from unix socket", TestSocketRead},
+        {"Read audit line without trailing newline", TestSocketReadWithoutTrailingNewline},
     };
 
     int failed = 0;

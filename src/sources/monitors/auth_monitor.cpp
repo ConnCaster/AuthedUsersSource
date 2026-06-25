@@ -107,21 +107,6 @@ pid_t ParsePid(const std::string& value) {
     }
 }
 
-void ParseAuditId(const std::string& value, AuditRecord& record) {
-    const auto open = value.find("audit(");
-    if (open == std::string::npos) {
-        return;
-    }
-
-    const auto colon = value.find(':', open);
-    const auto close = value.find(')', colon == std::string::npos ? open : colon);
-    if (colon == std::string::npos || close == std::string::npos || close <= colon + 1) {
-        return;
-    }
-
-    record.audit_serial = value.substr(colon + 1, close - colon - 1);
-}
-
 std::vector<std::pair<std::string, std::string>> ParseKeyValuePairs(std::string_view text) {
     std::vector<std::pair<std::string, std::string>> result;
     std::size_t i = 0;
@@ -184,12 +169,6 @@ void AddParsedField(AuditRecord& record, const std::string& key, const std::stri
         return;
     }
 
-    if (key == "msg" && value.rfind("audit(", 0) == 0) {
-        record.fields["audit_msg"] = value;
-        ParseAuditId(value, record);
-        return;
-    }
-
     if (key == "msg") {
         record.fields["message"] = value;
         for (const auto& nested : ParseKeyValuePairs(value)) {
@@ -211,10 +190,6 @@ std::string FirstNonEmpty(std::initializer_list<std::string> values) {
         }
     }
     return {};
-}
-
-std::string ActionName(EventType type) {
-    return GetEventName(type);
 }
 
 }  // namespace
@@ -319,7 +294,7 @@ void AuthMonitor::PollOnce(std::vector<AuthEvent>& events, int timeout_ms) {
     }
 
     if (pfd.revents & (POLLHUP | POLLERR | POLLNVAL)) {
-        ProcessBufferedLines(events);
+        ProcessBufferedLines(events, true);
         Close();
     }
 }
@@ -336,7 +311,7 @@ void AuthMonitor::ReadAvailable(std::vector<AuthEvent>& events) {
         }
 
         if (bytes_read == 0) {
-            ProcessBufferedLines(events);
+            ProcessBufferedLines(events, true);
             Close();
             return;
         }
@@ -351,28 +326,39 @@ void AuthMonitor::ReadAvailable(std::vector<AuthEvent>& events) {
     }
 }
 
-void AuthMonitor::ProcessBufferedLines(std::vector<AuthEvent>& events) {
+void AuthMonitor::ProcessBufferedLines(std::vector<AuthEvent>& events, bool flush_partial) {
+    auto process_line = [&events](std::string line) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+
+        if (auto event = TryBuildEventFromAuditLine(line)) {
+            events.push_back(std::move(*event));
+        }
+    };
+
     for (;;) {
         const auto pos = read_buffer_.find('\n');
         if (pos == std::string::npos) {
             break;
         }
 
-        auto line = read_buffer_.substr(0, pos);
-        if (!line.empty() && line.back() == '\r') {
-            line.pop_back();
-        }
+        process_line(read_buffer_.substr(0, pos));
         read_buffer_.erase(0, pos + 1);
+    }
 
-        if (auto event = TryBuildEventFromAuditLine(line)) {
-            events.push_back(std::move(*event));
-        }
+    // audisp обычно присылает строки с '\n', но при тестировании или при
+    // другой реализации отправителя последний фрагмент может прийти без
+    // завершающего перевода строки. На закрытии сокета считаем такой остаток
+    // полноценной audit-записью, чтобы событие не терялось.
+    if (flush_partial && !read_buffer_.empty()) {
+        process_line(std::move(read_buffer_));
+        read_buffer_.clear();
     }
 }
 
 AuditRecord AuthMonitor::ParseAuditLine(const std::string& line) {
     AuditRecord record;
-    record.raw = line;
 
     for (const auto& [key, value] : ParseKeyValuePairs(line)) {
         AddParsedField(record, key, value);
@@ -476,18 +462,14 @@ std::optional<AuthEvent> AuthMonitor::TryBuildEventFromAuditLine(const std::stri
     event.timestamp = std::chrono::system_clock::now();
     event.type = *event_type;
     event.pid = ParsePid(Field(record, "pid"));
+    event.ppid = ParsePid(Field(record, "ppid"));
     event.result = (*event_type == EventType::AuthLoginError) ? 1 : 0;
 
+    event.path = FirstNonEmpty({Field(record, "exe"), Field(record, "comm")});
+    event.user = FirstNonEmpty({Field(record, "acct"), Field(record, "user"), Field(record, "id"), Field(record, "auid"), Field(record, "uid")});
     event.audit_type = record.type;
-    event.audit_serial = record.audit_serial;
-    event.action = ActionName(*event_type);
-    event.exe = FirstNonEmpty({Field(record, "exe"), Field(record, "comm")});
-    event.path = event.exe;
-    event.command = DecodeAuditHex(FirstNonEmpty({Field(record, "cmd"), Field(record, "command")}));
     event.terminal = Field(record, "terminal");
-    event.hostname = Field(record, "hostname");
-    event.address = FirstNonEmpty({Field(record, "addr"), Field(record, "host")});
-    event.raw = record.raw;
+    event.hostname = FirstNonEmpty({Field(record, "hostname"), Field(record, "host")});
 
     return event;
 }

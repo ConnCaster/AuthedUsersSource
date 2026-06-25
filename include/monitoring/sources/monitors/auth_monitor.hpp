@@ -9,7 +9,7 @@
 
 namespace monitoring {
 
-inline constexpr auto kDefaultAudispSocketPath = "/tmp/edr.socket"; // "/tmp/edr.socket"; /var/run/audispd_events
+inline constexpr auto kDefaultAudispSocketPath = "/tmp/edr.socket";
 
 struct AuthSourceConfig {
     std::string socket_path = kDefaultAudispSocketPath;
@@ -20,8 +20,6 @@ struct AuthSourceConfig {
 
 struct AuditRecord {
     std::string type;
-    std::string audit_serial;
-    std::string raw;
     std::unordered_map<std::string, std::string> fields;
 };
 
@@ -51,7 +49,7 @@ public:
 private:
     int Connect();
     void ReadAvailable(std::vector<AuthEvent>& events);
-    void ProcessBufferedLines(std::vector<AuthEvent>& events);
+    void ProcessBufferedLines(std::vector<AuthEvent>& events, bool flush_partial = false);
 
     static bool IsPrivilegeExecutable(const AuditRecord& record);
     static std::string Field(const AuditRecord& record, const std::string& key);
