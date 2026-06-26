@@ -3,6 +3,7 @@
 #include <chrono>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <thread>
 #include <utility>
 
@@ -26,6 +27,24 @@ void AuthEventSource::SetConfig(AuthSourceConfig config) {
     monitor_->SetConfig(config_);
 }
 
+AuthEvent AuthEventSource::BuildAuthEvent(const RawAuthEvent& raw_event) {
+    AuthEvent event;
+
+    event.timestamp = raw_event.timestamp;
+    event.type = raw_event.event_type;
+    event.pid = raw_event.pid;
+    event.ppid = raw_event.ppid;
+    event.result = raw_event.result;
+
+    event.path = raw_event.path;
+    event.user = raw_event.user;
+    event.audit_type = raw_event.audit_type;
+    event.terminal = raw_event.terminal;
+    event.hostname = raw_event.hostname;
+
+    return event;
+}
+
 void AuthEventSource::Run() {
     int init_rc = monitor_->Init();
     if (init_rc != 0) {
@@ -37,11 +56,11 @@ void AuthEventSource::Run() {
     }
 
     while (is_running_.load()) {
-        std::vector<AuthEvent> raw_events;
+        std::vector<RawAuthEvent> raw_events;
         monitor_->PollOnce(raw_events, config_.poll_timeout_ms);
 
-        for (auto& event : raw_events) {
-            queue_->Push(std::make_shared<AuthEvent>(std::move(event)));
+        for (const auto& raw_event : raw_events) {
+            queue_->Push(std::make_shared<AuthEvent>(BuildAuthEvent(raw_event)));
         }
 
         if (!monitor_->IsConnected() && config_.auto_reconnect) {

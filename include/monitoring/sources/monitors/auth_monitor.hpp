@@ -1,9 +1,11 @@
 #pragma once
 
+#include <chrono>
 #include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <sys/types.h>
 
 #include "monitoring/events/monitor_event.hpp"
 
@@ -23,6 +25,21 @@ struct AuditRecord {
     std::unordered_map<std::string, std::string> fields;
 };
 
+struct RawAuthEvent {
+    std::chrono::system_clock::time_point timestamp{};
+    EventType event_type = EventType::Unknown;
+    pid_t pid = 0;
+    pid_t ppid = 0;
+    int result = 0;
+
+    // Уже разобранные и нормализованные поля audit-события.
+    std::string path;
+    std::string user;
+    std::string audit_type;
+    std::string terminal;
+    std::string hostname;
+};
+
 class AuthMonitor {
 public:
     AuthMonitor() = default;
@@ -39,17 +56,16 @@ public:
     void Close();
     bool IsConnected() const;
 
-    void PollOnce(std::vector<AuthEvent>& events, int timeout_ms);
+    void PollOnce(std::vector<RawAuthEvent>& events, int timeout_ms);
 
-    // Открыто для unit-тестов: парсер и классификатор не зависят от сокета.
     static AuditRecord ParseAuditLine(const std::string& line);
-    static std::optional<AuthEvent> TryBuildEventFromAuditLine(const std::string& line);
+    static std::optional<RawAuthEvent> TryBuildRawEventFromAuditLine(const std::string& line);
     static std::optional<EventType> ClassifyAuditRecord(const AuditRecord& record);
 
 private:
     int Connect();
-    void ReadAvailable(std::vector<AuthEvent>& events);
-    void ProcessBufferedLines(std::vector<AuthEvent>& events, bool flush_partial = false);
+    void ReadAvailable(std::vector<RawAuthEvent>& events);
+    void ProcessBufferedLines(std::vector<RawAuthEvent>& events, bool flush_partial = false);
 
     static bool IsPrivilegeExecutable(const AuditRecord& record);
     static std::string Field(const AuditRecord& record, const std::string& key);

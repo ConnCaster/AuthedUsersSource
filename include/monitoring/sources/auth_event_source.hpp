@@ -16,6 +16,10 @@ public:
 
     void SetConfig(AuthSourceConfig config);
 
+    // Источник выбирает, какие поля нормализованного RawAuthEvent становятся
+    // частью события мониторинга AuthEvent.
+    static AuthEvent BuildAuthEvent(const RawAuthEvent& raw_event);
+
 protected:
     void Run() override;
 

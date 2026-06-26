@@ -77,25 +77,6 @@ bool LooksLikeHex(const std::string& value) {
            });
 }
 
-std::string DecodeAuditHex(const std::string& value) {
-    if (!LooksLikeHex(value)) {
-        return value;
-    }
-
-    std::string decoded;
-    decoded.reserve(value.size() / 2);
-    for (std::size_t i = 0; i + 1 < value.size(); i += 2) {
-        const auto byte = value.substr(i, 2);
-        char* end_ptr = nullptr;
-        const long number = std::strtol(byte.c_str(), &end_ptr, 16);
-        if (end_ptr == nullptr || *end_ptr != '\0' || number < 0 || number > 255) {
-            return value;
-        }
-        decoded.push_back(static_cast<char>(number));
-    }
-    return decoded;
-}
-
 pid_t ParsePid(const std::string& value) {
     if (value.empty() || value == "?") {
         return 0;
@@ -172,9 +153,6 @@ void AddParsedField(AuditRecord& record, const std::string& key, const std::stri
     if (key == "msg") {
         record.fields["message"] = value;
         for (const auto& nested : ParseKeyValuePairs(value)) {
-            // Внутренние поля msg='op=... acct=... res=...' важнее, чем
-            // служебная оболочка msg=audit(...). Остальные верхнеуровневые
-            // поля не затираем без необходимости.
             record.fields[nested.first] = nested.second;
         }
         return;
@@ -183,7 +161,7 @@ void AddParsedField(AuditRecord& record, const std::string& key, const std::stri
     record.fields[key] = value;
 }
 
-std::string FirstNonEmpty(std::initializer_list<std::string> values) {
+std::string FirstNonEmpty(const std::vector<std::string>& values) {
     for (const auto& value : values) {
         if (!value.empty() && value != "?") {
             return value;
@@ -263,7 +241,7 @@ int AuthMonitor::Connect() {
     return 0;
 }
 
-void AuthMonitor::PollOnce(std::vector<AuthEvent>& events, int timeout_ms) {
+void AuthMonitor::PollOnce(std::vector<RawAuthEvent>& events, int timeout_ms) {
     if (!IsConnected()) {
         const int rc = Connect();
         if (rc != 0) {
@@ -299,7 +277,7 @@ void AuthMonitor::PollOnce(std::vector<AuthEvent>& events, int timeout_ms) {
     }
 }
 
-void AuthMonitor::ReadAvailable(std::vector<AuthEvent>& events) {
+void AuthMonitor::ReadAvailable(std::vector<RawAuthEvent>& events) {
     char buffer[kReadBufSize];
 
     for (;;) {
@@ -326,14 +304,16 @@ void AuthMonitor::ReadAvailable(std::vector<AuthEvent>& events) {
     }
 }
 
-void AuthMonitor::ProcessBufferedLines(std::vector<AuthEvent>& events, bool flush_partial) {
+void AuthMonitor::ProcessBufferedLines(std::vector<RawAuthEvent>& events, bool flush_partial) {
     auto process_line = [&events](std::string line) {
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
 
-        if (auto event = TryBuildEventFromAuditLine(line)) {
-            events.push_back(std::move(*event));
+        if (auto event = TryBuildRawEventFromAuditLine(line)) {
+            if (event.has_value()) {
+                events.push_back(std::move(event.value()));
+            }
         }
     };
 
@@ -347,10 +327,6 @@ void AuthMonitor::ProcessBufferedLines(std::vector<AuthEvent>& events, bool flus
         read_buffer_.erase(0, pos + 1);
     }
 
-    // audisp обычно присылает строки с '\n', но при тестировании или при
-    // другой реализации отправителя последний фрагмент может прийти без
-    // завершающего перевода строки. На закрытии сокета считаем такой остаток
-    // полноценной audit-записью, чтобы событие не терялось.
     if (flush_partial && !read_buffer_.empty()) {
         process_line(std::move(read_buffer_));
         read_buffer_.clear();
@@ -381,7 +357,7 @@ bool AuthMonitor::IsPrivilegeExecutable(const AuditRecord& record) {
         return true;
     }
 
-    const auto command = ToLower(DecodeAuditHex(FirstNonEmpty({Field(record, "cmd"), Field(record, "command")})));
+    const auto command = ToLower(FirstNonEmpty({Field(record, "cmd"), Field(record, "command")}));
     if (command == "sudo" || command.rfind("sudo ", 0) == 0 ||
         command == "su" || command.rfind("su ", 0) == 0) {
         return true;
@@ -414,13 +390,8 @@ std::optional<EventType> AuthMonitor::ClassifyAuditRecord(const AuditRecord& rec
         return EventType::AuthPrivEscalation;
     }
 
-    if (type == "USER_CMD" && !failed) {
-        // USER_CMD обычно появляется для команд, выполненных через sudo. Если
-        // audit-строка содержит cmd без exe/comm, все равно считаем ее
-        // событием повышения привилегий с командой в контексте.
-        if (priv_exe || !Field(record, "cmd").empty()) {
-            return EventType::AuthPrivEscalation;
-        }
+    if (type == "USER_CMD" && success && priv_exe) {
+        return EventType::AuthPrivEscalation;
     }
 
     if (type == "ANOM_ROOT_TRANS") {
@@ -446,7 +417,7 @@ std::optional<EventType> AuthMonitor::ClassifyAuditRecord(const AuditRecord& rec
     return std::nullopt;
 }
 
-std::optional<AuthEvent> AuthMonitor::TryBuildEventFromAuditLine(const std::string& line) {
+std::optional<RawAuthEvent> AuthMonitor::TryBuildRawEventFromAuditLine(const std::string& line) {
     const auto trimmed = Trim(line);
     if (trimmed.empty()) {
         return std::nullopt;
@@ -458,18 +429,29 @@ std::optional<AuthEvent> AuthMonitor::TryBuildEventFromAuditLine(const std::stri
         return std::nullopt;
     }
 
-    AuthEvent event;
+    RawAuthEvent event;
     event.timestamp = std::chrono::system_clock::now();
-    event.type = *event_type;
+    event.event_type = event_type.value();
     event.pid = ParsePid(Field(record, "pid"));
-    event.ppid = ParsePid(Field(record, "ppid"));
-    event.result = (*event_type == EventType::AuthLoginError) ? 1 : 0;
+    event.result = (event.event_type == EventType::AuthLoginError) ? 1 : 0;
 
-    event.path = FirstNonEmpty({Field(record, "exe"), Field(record, "comm")});
-    event.user = FirstNonEmpty({Field(record, "acct"), Field(record, "user"), Field(record, "id"), Field(record, "auid"), Field(record, "uid")});
+    event.path = FirstNonEmpty({
+        Field(record, "exe"),
+        Field(record, "comm")
+    });
+    event.user = FirstNonEmpty({
+        Field(record, "acct"),
+        Field(record, "user"),
+        Field(record, "id"),
+        Field(record, "auid"),
+        Field(record, "uid")
+    });
     event.audit_type = record.type;
     event.terminal = Field(record, "terminal");
-    event.hostname = FirstNonEmpty({Field(record, "hostname"), Field(record, "host")});
+    event.hostname = FirstNonEmpty({
+        Field(record, "hostname"),
+        Field(record, "host")
+    });
 
     return event;
 }

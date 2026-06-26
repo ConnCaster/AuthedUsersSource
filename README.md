@@ -2,7 +2,10 @@
 
 Самостоятельный пример источника мониторинга аутентификации.
 
-Источник читает строковые auditd/audisp события из Unix-сокета audisp-плагина, выбирает события аутентификации и повышения привилегий, преобразует их в `monitoring::AuthEvent` и отправляет в `IEventQueue`.
+Архитектура разделена на две части:
+
+- `AuthMonitor` читает строковые auditd/audisp события из Unix-сокета audisp-плагина, парсит их, классифицирует и формирует нормализованные `RawAuthEvent`.
+- `AuthEventSource` получает `RawAuthEvent`, выбирает из него поля, которые входят в `AuthEvent`, создаёт событие мониторинга и отправляет его в `IEventQueue`.
 
 ## События мониторинга
 
@@ -21,6 +24,28 @@
 Наружу по-прежнему выходят только четыре объявленных auth-события мониторинга.
 Дополнительные audit-типы используются как более надежные источники фактов.
 
+
+## Разделение ответственности
+
+`AuthMonitor` не создаёт `AuthEvent` и не пишет в очередь. Он отдаёт источнику уже подготовленную структуру:
+
+```cpp
+struct RawAuthEvent {
+    std::chrono::system_clock::time_point timestamp{};
+    EventType event_type = EventType::Unknown;
+    pid_t pid = 0;
+    pid_t ppid = 0;
+    int result = 0;
+
+    std::string path;
+    std::string user;
+    std::string audit_type;
+    std::string terminal;
+    std::string hostname;
+};
+```
+
+`AuthEventSource` строит событие мониторинга в `BuildAuthEvent(const RawAuthEvent&)`. Поэтому обработка audit-полей остаётся в мониторе, а состав итогового события определяется источником.
 
 ## Поля `AuthEvent`
 
